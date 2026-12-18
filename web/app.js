@@ -105,11 +105,11 @@ function renderContract() {
   const { artifact, layout } = state;
   const has = !!artifact;
   $("fn-field").hidden = !has;
+  $("contract-info").hidden = !has;
   if (!has) return;
 
   const compiler = artifact.compiler ? ` · ${artifact.compiler.name} ${artifact.compiler.version}` : "";
   $("contract-info").textContent = `${artifact.contractName}${compiler}${state.debug ? " · source map" : ""}`;
-  $("contract-info").className = "";
 
   $("fn").replaceChildren(...layout.functions.map((f) =>
     h("option", { value: f.name, selected: f.name === state.fn }, f.name)));
@@ -286,7 +286,9 @@ function renderScript() {
   const { trace, asm } = state;
   const list = $("script");
   if (!asm.length) {
-    const hint = state.mode === "free" ? "Type a script on the left." : "Load an artifact to see its Arkade Script.";
+    const hint = !window.frameAdvance ? "Loading the script engine…"
+      : state.mode === "free" ? "Type a script on the left."
+      : "Drop an arkadec artifact here, or pick an example.";
     return list.replaceChildren(h("li", { class: "empty" }, hint));
   }
   const ranges = sourceRanges();
@@ -345,7 +347,7 @@ function renderSource() {
   const failedPc = state.trace && state.trace.failure ? state.trace.failure.pc : -1;
   const at = pc >= state.asm.length && failedPc >= 0 ? failedPc : pc;
   const hit = sourceRanges().find((r) => at >= r.asm[0] && at < r.asm[1]);
-  $("source-title").textContent = source.entry + (state.debug ? "" : " — load the .debug.json next to the artifact to follow statements");
+  $("source-title").textContent = source.entry;
   $("source").replaceChildren(...text.split("\n").map((line, i) => {
     const n = i + 1;
     const on = hit && n >= hit.start[0] && n <= hit.end[0];
@@ -363,8 +365,6 @@ function renderMeta() {
     add("size", `${trace.scriptHex.length / 2} bytes · ${trace.tokens.length} opcodes`);
     add("hash", trace.scriptHash);
     add("work", String(trace.states[state.cursor].work));
-    add("txid", trace.txid);
-    add("hex", shorten(trace.scriptHex));
   }
   $("meta").replaceChildren(...rows);
 }
@@ -385,7 +385,7 @@ function render() {
   $("position").textContent = trace ? `step ${state.cursor} / ${last}` : "";
   if (trace && state.cursor === last) {
     verdict.className = trace.ok ? "ok" : "bad";
-    verdict.textContent = trace.ok ? "✓ script succeeds" : "✗ script fails";
+    verdict.textContent = trace.ok ? "Script succeeds" : "Script fails";
     if (trace.failure) {
       const where = trace.failure.opcode ? `${trace.failure.opcode} at #${trace.failure.pc}: ` : "";
       showError(where + trace.failure.message);
@@ -486,9 +486,7 @@ async function boot() {
     const source = fetch("frame-advance.wasm");
     const { instance } = await WebAssembly.instantiateStreaming(source, go.importObject);
     go.run(instance);
-    $("engine").textContent = "";
   } catch (e) {
-    $("engine").textContent = "engine failed to load";
     return showError(`Could not load frame-advance.wasm: ${e.message}. Run \`make wasm\` and serve over HTTP.`);
   }
 
