@@ -1,7 +1,7 @@
 package arkade
 
-// Frame Advance addition, not part of upstream pkg/arkade: scripts/vendor.sh keeps
-// frameadvance_*.go across re-vendoring. It only reads engine state.
+// Not part of upstream pkg/arkade: overlay.json compiles this file into the
+// package from the submodule, so it can read unexported engine state.
 
 import (
 	"fmt"

@@ -13,11 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
       - name: gofmt
-        run: test -z "$(gofmt -l debugger cmd arkade/frameadvance_debug.go)"
-      - run: go vet ./debugger ./cmd/...
-      - run: make test wasm
+        run: test -z "$(gofmt -l debugger cmd _hook)"
+      - run: make vet test wasm
       - run: node --check web/app.js

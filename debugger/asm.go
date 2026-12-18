@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"strings"
 
-	"frame-advance/arkade"
+	"github.com/arkade-os/emulator/pkg/arkade"
 )
 
 var decimalRe = regexp.MustCompile(`^-?[0-9]+$`)

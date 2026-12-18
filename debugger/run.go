@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"frame-advance/arkade"
+	"github.com/arkade-os/emulator/pkg/arkade"
 
 	"github.com/arkade-os/arkd/pkg/ark-lib/extension"
 	"github.com/arkade-os/arkd/pkg/ark-lib/txutils"

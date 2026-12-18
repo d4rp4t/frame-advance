@@ -1,6 +1,6 @@
 # Frame Advance
 
-A step-through debugger for Arkade Script that runs in the browser. It executes scripts on the real engine: `pkg/arkade` from [arkade-os/emulator](https://github.com/arkade-os/emulator), vendored and compiled to WebAssembly.
+A step-through debugger for Arkade Script that runs in the browser. It executes scripts on the real engine: `pkg/arkade` from [arkade-os/emulator](https://github.com/arkade-os/emulator), pulled in as a git submodule and compiled to WebAssembly.
 
 - Load an `arkadec` artifact (and optionally its `.debug.json`), pick a function, fill in constructor values and function inputs.
 - Or type ASM directly in Freeform mode.
@@ -10,6 +10,7 @@ A step-through debugger for Arkade Script that runs in the browser. It executes 
 ## Run
 
 ```bash
+git submodule update --init
 make serve   # builds web/frame-advance.wasm, serves http://localhost:8090
 make test
 ```
@@ -50,17 +51,21 @@ Pushing to `main` builds the WebAssembly binary and publishes `web/` to GitHub P
 
 ## Updating the engine
 
+The engine is the submodule `third_party/emulator`, pinned to a commit:
+
 ```bash
-make vendor EMULATOR=../arkade/emulator REF=origin/master
+git -C third_party/emulator fetch && git -C third_party/emulator checkout origin/master
+make test && git add third_party/emulator
 ```
 
-This replaces the sources in `arkade/` and records the commit in `arkade/UPSTREAM`. `arkade/frameadvance_debug.go` is the only local file in that package and is kept. It reads engine state and changes no rule.
+The debugger needs unexported engine state, so `_hook/debug.go` is compiled into the engine's package through `overlay.json` (`go build -overlay`). The submodule stays untouched and the hook changes no rule. The Makefile sets the flag; when running `go` directly, pass `-overlay overlay.json`.
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `arkade/` | vendored engine plus the debug hook |
+| `third_party/emulator/` | the engine, as a submodule |
+| `_hook/` | debug hook, overlaid into the engine's package |
 | `debugger/` | ASM assembler, artifact layout, trace runner |
 | `cmd/wasm/` | WebAssembly entry point |
 | `web/` | the page |
