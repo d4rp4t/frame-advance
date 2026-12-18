@@ -1,0 +1,148 @@
+{
+  "formatVersion": 1,
+  "contractName": "HTLC",
+  "constructorInputs": [
+    {
+      "name": "sender",
+      "type": "pubkey"
+    },
+    {
+      "name": "receiver",
+      "type": "pubkey"
+    },
+    {
+      "name": "preimageHash",
+      "type": "bytes20"
+    },
+    {
+      "name": "refundTime",
+      "type": "int"
+    }
+  ],
+  "functions": [
+    {
+      "name": "claim",
+      "arkade": {
+        "inputs": [],
+        "asm": [
+          "0",
+          "OP_INSPECTOUTPUTVALUE",
+          "0",
+          "OP_INSPECTINPUTVALUE",
+          "OP_GREATERTHANOREQUAL"
+        ]
+      },
+      "leaves": [
+        {
+          "name": "claim",
+          "witness": [
+            {
+              "name": "preimage",
+              "type": "bytes",
+              "encoding": "raw"
+            },
+            {
+              "name": "serverSig",
+              "type": "signature",
+              "encoding": "schnorr-64",
+              "injected": true
+            },
+            {
+              "name": "emulatorSig",
+              "type": "signature",
+              "encoding": "schnorr-64",
+              "injected": true
+            }
+          ],
+          "asm": [
+            "OP_HASH160",
+            "<preimageHash>",
+            "OP_EQUAL",
+            "OP_VERIFY",
+            "<SERVER_KEY>",
+            "OP_CHECKSIGVERIFY",
+            "<EMULATOR_KEY:claim>",
+            "OP_CHECKSIG"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "refund",
+      "arkade": {
+        "inputs": [],
+        "asm": [
+          "0",
+          "OP_INSPECTOUTPUTVALUE",
+          "0",
+          "OP_INSPECTINPUTVALUE",
+          "OP_GREATERTHANOREQUAL"
+        ]
+      },
+      "leaves": [
+        {
+          "name": "refund",
+          "witness": [
+            {
+              "name": "serverSig",
+              "type": "signature",
+              "encoding": "schnorr-64",
+              "injected": true
+            },
+            {
+              "name": "emulatorSig",
+              "type": "signature",
+              "encoding": "schnorr-64",
+              "injected": true
+            }
+          ],
+          "asm": [
+            "<refundTime>",
+            "OP_CHECKLOCKTIMEVERIFY",
+            "OP_DROP",
+            "<SERVER_KEY>",
+            "OP_CHECKSIGVERIFY",
+            "<EMULATOR_KEY:refund>",
+            "OP_CHECKSIG"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unilateral",
+      "leaves": [
+        {
+          "name": "unilateral",
+          "witness": [
+            {
+              "name": "senderSig",
+              "type": "signature",
+              "encoding": "schnorr-64"
+            }
+          ],
+          "asm": [
+            "<SERVER_EXIT_DELAY>",
+            "OP_CHECKSEQUENCEVERIFY",
+            "OP_DROP",
+            "<sender>",
+            "OP_CHECKSIG"
+          ]
+        }
+      ]
+    }
+  ],
+  "source": {
+    "entry": "htlc.ark",
+    "files": {
+      "htlc.ark": "pragma arkade ^0.1.0;\n\ncontract HTLC(\n  pubkey sender,\n  pubkey receiver,\n  bytes20 preimageHash,\n  int refundTime\n) {\n  // Covenants (emulator): pin the payout to the right party for >= input value.\n  function claim() {\n    require(tx.outputs[0].value >= tx.inputs[0].value);\n  }\n  function refund() {\n    require(tx.outputs[0].value >= tx.inputs[0].value);\n  }\n\n  // L1 leaves, bound by name.\n  function claim(bytes preimage, signature serverSig, signature emulatorSig) tapscript {\n    require(hash160(preimage) == preimageHash);\n    require(checkMultisig([server, emulator], [serverSig, emulatorSig], 2));\n  }\n  function refund(signature serverSig, signature emulatorSig) tapscript {\n    require(after(refundTime));\n    require(checkMultisig([server, emulator], [serverSig, emulatorSig], 2));\n  }\n\n  // Unilateral exit (CSV).\n  function unilateral(signature senderSig) tapscript {\n    require(older(serverExitDelay));\n    require(checkSig(senderSig, sender));\n  }\n}\n"
+    }
+  },
+  "compiler": {
+    "name": "arkadec",
+    "version": "0.1.0",
+    "options": {
+      "optimize": true
+    }
+  },
+  "fingerprint": "sha256:31b90512c2daeab4eb900f3a77ea31117c1cbe150c054a80f19eff466d2cd183"
+}

@@ -1,0 +1,78 @@
+{
+  "formatVersion": 1,
+  "contractName": "Counter",
+  "constructorInputs": [],
+  "functions": [
+    {
+      "name": "increment",
+      "arkade": {
+        "inputs": [],
+        "asm": [
+          "2",
+          "0",
+          "OP_INSPECTINPUTPACKET",
+          "OP_VERIFY",
+          "OP_BIN2NUM",
+          "OP_1ADD",
+          "2",
+          "OP_INSPECTPACKET",
+          "OP_VERIFY",
+          "OP_BIN2NUM",
+          "OP_EQUALVERIFY",
+          "0",
+          "OP_INSPECTOUTPUTSCRIPTPUBKEY",
+          "OP_DROP",
+          "0",
+          "OP_INSPECTINPUTSCRIPTPUBKEY",
+          "OP_DROP",
+          "OP_EQUALVERIFY",
+          "0",
+          "OP_INSPECTOUTPUTVALUE",
+          "0",
+          "OP_INSPECTINPUTVALUE",
+          "OP_GREATERTHANOREQUAL"
+        ]
+      },
+      "leaves": [
+        {
+          "name": "increment",
+          "witness": [
+            {
+              "name": "serverSig",
+              "type": "signature",
+              "encoding": "schnorr-64",
+              "injected": true
+            },
+            {
+              "name": "emulatorSig",
+              "type": "signature",
+              "encoding": "schnorr-64",
+              "injected": true
+            }
+          ],
+          "asm": [
+            "<SERVER_KEY>",
+            "OP_CHECKSIGVERIFY",
+            "<EMULATOR_KEY:increment>",
+            "OP_CHECKSIG"
+          ]
+        }
+      ]
+    }
+  ],
+  "source": {
+    "entry": "counter.ark",
+    "files": {
+      "counter.ark": "import \"counter_rules.ark\";\n\ncontract Counter() {\n  function increment() {\n    CounterRules.increments();\n    CounterRules.persists();\n  }\n}\n",
+      "counter_rules.ark": "library CounterRules {\n  const int STEP = 1;\n  const int PACKET = STEP + 1;\n\n  function increments() {\n    require(\n      read(tx.inputs[0].packet(PACKET)) + STEP == read(tx.packet(PACKET)),\n      \"counter must increment\"\n    );\n  }\n\n  function persists() {\n    require(\n      tx.outputs[0].scriptPubKey == tx.inputs[0].scriptPubKey,\n      \"counter script must persist\"\n    );\n    require(\n      tx.outputs[0].value >= tx.inputs[0].value,\n      \"counter value must persist\"\n    );\n  }\n\n  private function read(bytes packet) int { return bin2num(packet); }\n}\n"
+    }
+  },
+  "compiler": {
+    "name": "arkadec",
+    "version": "0.1.0",
+    "options": {
+      "optimize": true
+    }
+  },
+  "fingerprint": "sha256:26f2146bfaf2bcac50777efe8c29203b8f4768bb71f723841ca57f00b7e0d6a6"
+}

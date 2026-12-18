@@ -1,0 +1,88 @@
+{
+  "formatVersion": 1,
+  "contractName": "SingleSig",
+  "constructorInputs": [
+    {
+      "name": "user",
+      "type": "pubkey"
+    }
+  ],
+  "functions": [
+    {
+      "name": "spend",
+      "arkade": {
+        "inputs": [
+          {
+            "name": "userSig",
+            "type": "signature"
+          }
+        ],
+        "asm": [
+          "<user>",
+          "OP_CHECKSIG"
+        ]
+      },
+      "leaves": [
+        {
+          "name": "spend",
+          "witness": [
+            {
+              "name": "serverSig",
+              "type": "signature",
+              "encoding": "schnorr-64",
+              "injected": true
+            },
+            {
+              "name": "emulatorSig",
+              "type": "signature",
+              "encoding": "schnorr-64",
+              "injected": true
+            }
+          ],
+          "asm": [
+            "<SERVER_KEY>",
+            "OP_CHECKSIGVERIFY",
+            "<EMULATOR_KEY:spend>",
+            "OP_CHECKSIG"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unilateral",
+      "leaves": [
+        {
+          "name": "unilateral",
+          "witness": [
+            {
+              "name": "userSig",
+              "type": "signature",
+              "encoding": "schnorr-64"
+            }
+          ],
+          "asm": [
+            "<SERVER_EXIT_DELAY>",
+            "OP_CHECKSEQUENCEVERIFY",
+            "OP_DROP",
+            "<user>",
+            "OP_CHECKSIG"
+          ]
+        }
+      ]
+    }
+  ],
+  "source": {
+    "entry": "single_sig.ark",
+    "files": {
+      "single_sig.ark": "pragma arkade ^0.1.0;\n\ncontract SingleSig(\n  pubkey user\n) {\n  // Single signature spend path\n  function spend(signature userSig) {\n    require(checkSig(userSig, user));\n  }\n\n  // Unilateral exit (CSV).\n  function unilateral(signature userSig) tapscript {\n    require(older(serverExitDelay));\n    require(checkSig(userSig, user));\n  }\n}\n"
+    }
+  },
+  "compiler": {
+    "name": "arkadec",
+    "version": "0.1.0",
+    "options": {
+      "optimize": true
+    }
+  },
+  "fingerprint": "sha256:e13cce38ee645edffb9021802f134a6bed6d28aaec9afc2c24b35a885563c78d"
+}

@@ -1,0 +1,169 @@
+{
+  "formatVersion": 1,
+  "contractName": "StructVault",
+  "structs": [
+    {
+      "name": "Signer",
+      "fields": [
+        {
+          "name": "key",
+          "type": "pubkey"
+        },
+        {
+          "name": "weight",
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "name": "Policy",
+      "fields": [
+        {
+          "name": "primary",
+          "type": "Signer"
+        },
+        {
+          "name": "limits",
+          "type": "int[2]"
+        },
+        {
+          "name": "exitDelay",
+          "type": "int"
+        }
+      ]
+    }
+  ],
+  "constructorInputs": [
+    {
+      "name": "policy",
+      "type": "Policy"
+    }
+  ],
+  "functions": [
+    {
+      "name": "update",
+      "arkade": {
+        "inputs": [
+          {
+            "name": "next",
+            "type": "Policy"
+          },
+          {
+            "name": "sig",
+            "type": "signature"
+          },
+          {
+            "name": "message",
+            "type": "bytes32"
+          }
+        ],
+        "asm": [
+          "OP_6",
+          "OP_PICK",
+          "OP_SIZE",
+          "32",
+          "OP_EQUALVERIFY",
+          "OP_DROP",
+          "OP_5",
+          "OP_ROLL",
+          "<policy.primary.key>",
+          "OP_7",
+          "OP_ROLL",
+          "OP_SWAP",
+          "OP_CHECKSIGFROMSTACK",
+          "OP_VERIFY",
+          "0",
+          "OP_3",
+          "OP_PICK",
+          "OP_ADD",
+          "OP_4",
+          "OP_PICK",
+          "OP_ADD",
+          "OP_DUP",
+          "<policy.primary.weight>",
+          "OP_GREATERTHANOREQUAL",
+          "OP_VERIFY",
+          "<policy.exitDelay>",
+          "OP_5",
+          "OP_PICK",
+          "OP_5",
+          "OP_PICK",
+          "OP_3",
+          "OP_PICK",
+          "OP_5",
+          "OP_ROLL",
+          "OP_SWAP",
+          "OP_5",
+          "OP_ROLL",
+          "OP_EQUALVERIFY",
+          "OP_2DROP",
+          "OP_2DROP",
+          "OP_2DROP",
+          "OP_2DROP",
+          "OP_1"
+        ]
+      },
+      "leaves": [
+        {
+          "name": "update",
+          "witness": [
+            {
+              "name": "serverSig",
+              "type": "signature",
+              "encoding": "schnorr-64",
+              "injected": true
+            },
+            {
+              "name": "emulatorSig",
+              "type": "signature",
+              "encoding": "schnorr-64",
+              "injected": true
+            }
+          ],
+          "asm": [
+            "<SERVER_KEY>",
+            "OP_CHECKSIGVERIFY",
+            "<EMULATOR_KEY:update>",
+            "OP_CHECKSIG"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unilateral",
+      "leaves": [
+        {
+          "name": "unilateral",
+          "witness": [
+            {
+              "name": "sig",
+              "type": "signature",
+              "encoding": "schnorr-64"
+            }
+          ],
+          "asm": [
+            "<policy.exitDelay>",
+            "OP_CHECKSEQUENCEVERIFY",
+            "OP_DROP",
+            "<policy.primary.key>",
+            "OP_CHECKSIG"
+          ]
+        }
+      ]
+    }
+  ],
+  "source": {
+    "entry": "struct_vault.ark",
+    "files": {
+      "struct_vault.ark": "pragma arkade ^0.1.0;\n\nstruct Signer {\n  pubkey key;\n  int weight;\n}\n\nstruct Policy {\n  Signer primary;\n  int[2] limits;\n  int exitDelay;\n}\n\ncontract StructVault(Policy policy) {\n  function update(Policy next, signature sig, bytes32 message) {\n    require(checkSigFromStack(sig, policy.primary.key, message));\n\n    int total = 0;\n    for (i, limit) in next.limits {\n      total = total + limit;\n    }\n    require(total >= policy.primary.weight);\n\n    Policy local = {\n      primary: {\n        key: next.primary.key,\n        weight: total\n      },\n      limits: [next.limits[0], next.limits[1]],\n      exitDelay: policy.exitDelay\n    };\n    require(local.primary.weight == total);\n  }\n\n  function unilateral(signature sig) tapscript {\n    require(older(policy.exitDelay));\n    require(checkSig(sig, policy.primary.key));\n  }\n}\n"
+    }
+  },
+  "compiler": {
+    "name": "arkadec",
+    "version": "0.1.0",
+    "options": {
+      "optimize": true
+    }
+  },
+  "fingerprint": "sha256:6c7ab5a94caa0847bfe36722306947c9dcc4bd26fac14b6c46e9575e104cba60"
+}

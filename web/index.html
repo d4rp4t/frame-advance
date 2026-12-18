@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame Advance — Arkade Script debugger</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Frame Advance <span>Arkade Script debugger</span></h1>
+  <div class="tabs" role="tablist">
+    <button id="mode-artifact" role="tab">Artifact</button>
+    <button id="mode-free" role="tab">Freeform</button>
+  </div>
+  <div class="spacer"></div>
+  <select id="example" title="Load a bundled example">
+    <option value="">Examples…</option>
+    <option value="single_sig">SingleSig</option>
+    <option value="htlc">HTLC</option>
+    <option value="escrow">Escrow</option>
+    <option value="counter">Counter</option>
+  </select>
+  <label class="button" title="An arkadec artifact, optionally with its .debug.json">
+    Load artifact<input id="file" type="file" accept=".json,application/json" multiple hidden>
+  </label>
+  <span id="engine" class="muted">loading engine…</span>
+</header>
+
+<main>
+  <section id="left">
+    <div id="artifact-pane">
+      <div class="panel">
+        <h2>Contract</h2>
+        <div id="contract-info" class="muted">No artifact loaded. Drop a JSON file here or pick an example.</div>
+        <label class="field" id="fn-field" hidden>
+          <span>Function</span>
+          <select id="fn"></select>
+        </label>
+      </div>
+      <div class="panel" id="ctor-panel" hidden>
+        <h2>Constructor values <button id="fill-keys" class="link" title="Fill empty pubkeys and signatures from a fixed test key">use test key</button></h2>
+        <div id="ctor"></div>
+      </div>
+      <div class="panel" id="inputs-panel" hidden>
+        <h2>Function inputs <span class="muted">witness</span></h2>
+        <div id="inputs"></div>
+      </div>
+    </div>
+    <div id="free-pane" hidden>
+      <div class="panel">
+        <h2>Script <span class="muted">ASM</span></h2>
+        <textarea id="free-asm" rows="10" spellcheck="false"></textarea>
+        <h2>Initial stack <span class="muted">one value per line, bottom first</span></h2>
+        <textarea id="free-stack" rows="4" spellcheck="false"></textarea>
+      </div>
+    </div>
+    <details class="panel" id="context">
+      <summary><h2>Transaction context</h2></summary>
+      <p class="hint">The spending transaction the introspection opcodes see. Each input also describes the output it spends.</p>
+      <textarea id="tx" rows="14" spellcheck="false"></textarea>
+      <div class="row">
+        <label class="field"><span>Input index</span><input id="input-index" type="number" min="0" value="0"></label>
+        <label class="field"><span>Expiry</span><input id="expiry" type="text" placeholder="unset"></label>
+      </div>
+      <div class="row">
+        <label class="field"><span>Current time</span><input id="current-time" type="text" placeholder="now"></label>
+        <label class="field check"><input id="attach-packet" type="checkbox" checked><span>Attach emulator packet</span></label>
+      </div>
+      <label class="field"><span>Tapscript leaf <span class="muted">hex, for the sighash</span></span><input id="leaf-script" type="text" placeholder="empty"></label>
+      <label class="field"><span>Intent message</span><input id="intent-message" type="text" placeholder="unset"></label>
+    </details>
+    <p class="hint">Values: decimal for <code>int</code>/<code>bool</code>, hex for bytes. <code>pub:&lt;privkey&gt;</code> gives its x-only key, <code>sig:&lt;privkey&gt;</code> signs this input.</p>
+  </section>
+
+  <section id="center">
+    <div class="toolbar">
+      <button id="first" title="Restart (Home)">⏮</button>
+      <button id="back" title="Step back (←)">◀</button>
+      <button id="step" title="Step (→)">▶</button>
+      <button id="last" title="Run to end (End)">⏭</button>
+      <span id="position" class="muted"></span>
+      <div class="spacer"></div>
+      <span id="verdict"></span>
+    </div>
+    <div id="error" class="banner" hidden></div>
+    <ol id="script"></ol>
+    <div id="source-panel" hidden>
+      <h2 id="source-title"></h2>
+      <pre id="source"></pre>
+    </div>
+  </section>
+
+  <section id="right">
+    <div class="panel">
+      <h2>Stack <span id="stack-depth" class="muted"></span></h2>
+      <ol id="stack" class="stack"></ol>
+    </div>
+    <div class="panel">
+      <h2>Alt stack <span id="alt-depth" class="muted"></span></h2>
+      <ol id="alt" class="stack"></ol>
+    </div>
+    <div class="panel">
+      <h2>Script</h2>
+      <dl id="meta"></dl>
+    </div>
+  </section>
+</main>
+
+<script src="wasm_exec.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
