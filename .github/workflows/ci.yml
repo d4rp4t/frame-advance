@@ -21,4 +21,4 @@ jobs:
       - name: gofmt
         run: test -z "$(gofmt -l debugger cmd _hook)"
       - run: make vet test wasm
-      - run: node --check web/app.js
+      - run: node --check web/app.js && node --check web/worker.js

@@ -33,10 +33,23 @@ func run(_ js.Value, args []js.Value) any {
 	return reply(debugger.Run(req))
 }
 
+func tool(_ js.Value, args []js.Value) any {
+	var req debugger.ToolRequest
+	if err := json.Unmarshal([]byte(args[0].String()), &req); err != nil {
+		return reply(map[string]string{"error": err.Error()})
+	}
+	out, err := debugger.Tool(req)
+	if err != nil {
+		return reply(map[string]string{"error": err.Error()})
+	}
+	return reply(out)
+}
+
 func main() {
 	js.Global().Set("frameAdvance", js.ValueOf(map[string]any{
 		"layout": js.FuncOf(layout),
 		"run":    js.FuncOf(run),
+		"tool":   js.FuncOf(tool),
 	}))
 	select {}
 }

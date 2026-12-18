@@ -2,10 +2,11 @@
 
 A step-through debugger for Arkade Script that runs in the browser. It executes scripts on the real engine: `pkg/arkade` from [arkade-os/emulator](https://github.com/arkade-os/emulator), pulled in as a git submodule and compiled to WebAssembly.
 
-- Load an `arkadec` artifact (and optionally its `.debug.json`), pick a function, fill in constructor values and function inputs.
-- Or type ASM directly in Freeform mode.
-- Step forwards and backwards through the script and watch the stack, alt stack and skipped branches. A failing opcode is marked with the engine's error.
+- **Freeform**: type opcodes directly, with `<hex>` for data pushes, and give an initial stack.
+- **Artifact**: load an `arkadec` artifact (and optionally its `.debug.json`), pick a function, fill in constructor values and function inputs.
+- Step forwards and backwards through the script and watch the stack, alt stack and skipped branches. A failing opcode shows the engine's error under its row.
 - Edit the spending transaction the introspection opcodes see.
+- **Tools**: test preimages and key pairs, SHA256 / HASH160 / HASH256, BIP-340 signatures, and integers as script numbers. A copied value can be pasted into every field it fits.
 
 ## Run
 
@@ -15,7 +16,7 @@ make serve   # builds web/frame-advance.wasm, serves http://localhost:8090
 make test
 ```
 
-`?example=escrow` opens a bundled example and `?mode=free` opens Freeform mode.
+`?example=Escrow.complete` opens an entry of the Examples menu, and `&step=12` jumps to a step.
 
 ## Values
 
@@ -23,7 +24,7 @@ make test
 |---|---|
 | `int`, `bool` | decimal |
 | `bytes`, `pubkey`, `bytes32`, … | hex, `0x` optional |
-| untyped (Freeform stack) | decimal, or `0x`-prefixed hex |
+| Freeform initial stack | hex, one item per line, top item first |
 | `pub:<privkey hex>` | the key's x-only public key |
 | `sig:<privkey hex>` | a Schnorr signature over this input's sighash (witness only, `SIGHASH_DEFAULT`) |
 
@@ -60,12 +61,16 @@ make test && git add emulator
 
 The debugger needs unexported engine state, so `_hook/debug.go` is compiled into the engine's package through `overlay.json` (`go build -overlay`). The submodule stays untouched and the hook changes no rule. The Makefile sets the flag; when running `go` directly, pass `-overlay overlay.json`.
 
+## How it runs
+
+The engine runs in a Web Worker and executes the script once per change. A trace holds one delta per step (items kept, pushed and popped) over a table of distinct values, so stepping either way costs the size of the change; jumps replay from a checkpoint kept every √n steps. The opcode list renders only the rows in view.
+
 ## Layout
 
 | Path | Contents |
 |---|---|
 | `emulator/` | the engine, as a submodule |
 | `_hook/` | debug hook, overlaid into the engine's package |
-| `debugger/` | ASM assembler, artifact layout, trace runner |
+| `debugger/` | ASM assembler, artifact layout, trace runner, tools |
 | `cmd/wasm/` | WebAssembly entry point |
-| `web/` | the page |
+| `web/` | the page; `worker.js` hosts the engine |

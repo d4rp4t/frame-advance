@@ -73,13 +73,24 @@ type Token struct {
 	Data   string `json:"data,omitempty"`
 }
 
-type State struct {
-	Pc        int      `json:"pc"` // index into Tokens, len(Tokens) once done
-	Done      bool     `json:"done"`
-	Executing bool     `json:"executing"`
-	Stack     []string `json:"stack"`
-	AltStack  []string `json:"altStack"`
-	Work      int      `json:"work"`
+// Delta turns the previous step's stack into this one: keep the bottom Keep
+// items, then push Push. Popped holds what was removed, to step backwards.
+// Items are indexes into Response.Values.
+type Delta struct {
+	Keep   int   `json:"keep"`
+	Push   []int `json:"push"`
+	Popped []int `json:"popped"`
+}
+
+// Step is the engine state before the opcode at Pc runs. The first step's
+// deltas are relative to empty stacks.
+type Step struct {
+	Pc        int   `json:"pc"` // index into Tokens, len(Tokens) once done
+	Done      bool  `json:"done"`
+	Executing bool  `json:"executing"`
+	Work      int   `json:"work"`
+	Stack     Delta `json:"stack"`
+	Alt       Delta `json:"alt"`
 }
 
 type Failure struct {
@@ -97,7 +108,8 @@ type Response struct {
 	TxHex      string   `json:"txHex,omitempty"`
 	Txid       string   `json:"txid,omitempty"`
 	Tokens     []Token  `json:"tokens,omitempty"`
-	States     []State  `json:"states,omitempty"`
+	Values     []string `json:"values,omitempty"`
+	Steps      []Step   `json:"steps,omitempty"`
 	Failure    *Failure `json:"failure,omitempty"`
 }
 
@@ -272,6 +284,37 @@ func hexAll(items [][]byte) []string {
 	return out
 }
 
+type deltaTracker struct {
+	resp *Response
+	ids  map[string]int
+	prev []int
+}
+
+func newDeltaTracker(resp *Response) *deltaTracker {
+	return &deltaTracker{resp: resp}
+}
+
+func (t *deltaTracker) next(items [][]byte) Delta {
+	cur := make([]int, len(items))
+	for i, item := range items {
+		key := string(item)
+		id, ok := t.ids[key]
+		if !ok {
+			id = len(t.resp.Values)
+			t.ids[key] = id
+			t.resp.Values = append(t.resp.Values, hex.EncodeToString(item))
+		}
+		cur[i] = id
+	}
+	keep := 0
+	for keep < len(cur) && keep < len(t.prev) && cur[keep] == t.prev[keep] {
+		keep++
+	}
+	d := Delta{Keep: keep, Push: cur[keep:], Popped: t.prev[keep:]}
+	t.prev = cur
+	return d
+}
+
 func Run(req Request) (resp Response) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -401,14 +444,17 @@ func run(req Request, resp *Response) error {
 	resp.ScriptHash = hex.EncodeToString(arkade.ArkadeScriptHash(script))
 	resp.Witness = hexAll(witness)
 
+	stack, alt := newDeltaTracker(resp), newDeltaTracker(resp)
+	stack.ids = map[string]int{}
+	alt.ids = stack.ids
 	execErr := arkade.DebugExecute(params, func(s arkade.DebugState) {
-		resp.States = append(resp.States, State{
+		resp.Steps = append(resp.Steps, Step{
 			Pc:        pcAt[s.Offset],
 			Done:      s.Done,
 			Executing: s.Executing,
-			Stack:     hexAll(s.Stack),
-			AltStack:  hexAll(s.AltStack),
 			Work:      s.Work,
+			Stack:     stack.next(s.Stack),
+			Alt:       alt.next(s.AltStack),
 		})
 	})
 	if execErr == nil {

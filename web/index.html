@@ -8,105 +8,105 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1><img src="arkade-mark-white.svg" alt="Arkade" width="20" height="20">Frame Advance</h1>
-  <div class="tabs" role="tablist">
-    <button id="mode-artifact" role="tab">Artifact</button>
-    <button id="mode-free" role="tab">Freeform</button>
+<div class="app">
+<header class="bar">
+  <div class="brand">
+    <img src="arkade-mark-white.svg" alt="Arkade" width="24" height="24">
+    <span class="name">Frame Advance</span>
   </div>
-  <div class="spacer"></div>
-  <select id="example" title="Load a bundled example">
-    <option value="">Examples…</option>
-    <option value="single_sig">SingleSig</option>
-    <option value="htlc">HTLC</option>
-    <option value="escrow">Escrow</option>
-    <option value="counter">Counter</option>
-  </select>
-  <label class="button" title="An arkadec artifact, optionally with its .debug.json">
-    Load artifact<input id="file" type="file" accept=".json,application/json" multiple hidden>
-  </label>
+  <div class="modes" role="group" aria-label="Mode">
+    <button type="button" id="mode-free">Freeform</button>
+    <button type="button" id="mode-artifact">Artifact</button>
+  </div>
+  <div class="grow"></div>
+  <button type="button" id="tools-toggle" class="quiet" aria-expanded="false" aria-controls="tools">Tools
+    <svg width="9" height="6" viewBox="0 0 3 2" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v1h-1zM1 1h1v1h-1zM2 0h1v1h-1z" fill="currentColor"/></svg>
+  </button>
+  <details id="examples" class="menu">
+    <summary class="quiet">Examples
+      <svg width="9" height="6" viewBox="0 0 3 2" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v1h-1zM1 1h1v1h-1zM2 0h1v1h-1z" fill="currentColor"/></svg>
+    </summary>
+    <div id="example-list" class="menu-list"></div>
+  </details>
+  <button type="button" id="load" class="load">Load artifact
+    <svg width="6" height="9" viewBox="0 0 2 3" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v1h-1zM1 1h1v1h-1zM0 2h1v1h-1z" fill="currentColor"/></svg>
+  </button>
+  <input id="file" type="file" accept=".json,application/json" multiple hidden>
 </header>
 
-<main>
-  <section id="left">
-    <div id="artifact-pane">
-      <div class="panel">
-        <h2>Contract</h2>
-        <div id="contract-info" hidden></div>
-        <label class="field" id="fn-field" hidden>
-          <span>Function</span>
-          <select id="fn"></select>
-        </label>
-      </div>
-      <div class="panel" id="ctor-panel" hidden>
-        <h2>Constructor values</h2>
-        <div id="ctor"></div>
-      </div>
-      <div class="panel" id="inputs-panel" hidden>
-        <h2>Function inputs</h2>
-        <div id="inputs"></div>
-      </div>
-    </div>
-    <div id="free-pane" hidden>
-      <div class="panel">
-        <h2>Script</h2>
-        <textarea id="free-asm" rows="10" spellcheck="false"></textarea>
-        <h2>Initial stack</h2>
-        <textarea id="free-stack" rows="4" spellcheck="false" placeholder="one value per line, bottom first"></textarea>
-      </div>
-    </div>
-    <details class="panel" id="context">
-      <summary><h2>Transaction context</h2></summary>
-      <textarea id="tx" rows="14" spellcheck="false"></textarea>
-      <div class="row">
-        <label class="field"><span>Input index</span><input id="input-index" type="number" min="0" value="0"></label>
-        <label class="field"><span>Expiry</span><input id="expiry" type="text" placeholder="unset"></label>
-      </div>
-      <div class="row">
-        <label class="field"><span>Current time</span><input id="current-time" type="text" placeholder="now"></label>
-        <label class="field check"><input id="attach-packet" type="checkbox" checked><span>Attach emulator packet</span></label>
-      </div>
-      <label class="field"><span>Tapscript leaf</span><input id="leaf-script" type="text" placeholder="hex, used by the sighash"></label>
-      <label class="field"><span>Intent message</span><input id="intent-message" type="text" placeholder="unset"></label>
-    </details>
-    <p class="hint" id="values-hint">Integers in decimal, bytes in hex. <code>pub:&lt;privkey&gt;</code> and <code>sig:&lt;privkey&gt;</code> derive a key and a signature for this input. <button id="fill-keys" class="link">Fill with a test key</button></p>
-  </section>
+<section id="tools" class="tools" aria-label="Tools" hidden></section>
 
-  <section id="center">
-    <div class="toolbar">
-      <button id="first" title="Restart (Home)">⏮</button>
-      <button id="back" title="Step back (←)">◀</button>
-      <button id="step" title="Step (→)">▶</button>
-      <button id="last" title="Run to end (End)">⏭</button>
-      <span id="position" class="muted"></span>
-      <div class="spacer"></div>
-      <span id="verdict" role="status"></span>
+<main class="cols">
+  <section id="left" class="left" aria-label="Inputs"></section>
+
+  <section class="mid" aria-label="Script">
+    <div class="screen">
+      <div id="list-head" class="row head" aria-hidden="true">
+        <span></span><span class="r">#</span><span class="r">Byte</span><span class="op">Opcode</span><span>Data</span><span class="wide">Name</span>
+      </div>
+      <ol id="list" class="list" tabindex="0" aria-label="Opcodes"></ol>
+      <div id="empty" class="empty" hidden>
+        <div class="card">
+          <h1>INSERT ARTIFACT</h1>
+          <p>Drop a compiled contract here, a .json file from arkadec, and step through it one opcode at a time. The file stays in this browser.</p>
+          <div class="actions">
+            <button type="button" id="choose" class="primary">Choose file
+              <svg width="8" height="12" viewBox="0 0 2 3" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v1h-1zM1 1h1v1h-1zM0 2h1v1h-1z" fill="currentColor"/></svg>
+            </button>
+            <button type="button" id="try" class="outline">Try Escrow
+              <svg width="8" height="12" viewBox="0 0 2 3" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v1h-1zM1 1h1v1h-1zM0 2h1v1h-1z" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
-    <div id="error" class="banner" hidden></div>
-    <ol id="script"></ol>
-    <div id="source-panel" hidden>
-      <h2 id="source-title"></h2>
-      <pre id="source"></pre>
+
+    <div class="deck">
+      <div class="btns" role="group" aria-label="Transport">
+        <button type="button" id="first" aria-label="Restart" title="Restart (Home)">
+          <svg width="18" height="22" viewBox="0 0 9 11" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h2v11h-2zM3 5h1v1h-1zM4 4h1v3h-1zM5 3h1v5h-1zM6 2h1v7h-1zM7 1h1v9h-1zM8 0h1v11h-1z" fill="currentColor"/></svg>
+        </button>
+        <button type="button" id="back" aria-label="Step back" title="Step back (←)">
+          <svg width="12" height="22" viewBox="0 0 6 11" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 5h1v1h-1zM1 4h1v3h-1zM2 3h1v5h-1zM3 2h1v7h-1zM4 1h1v9h-1zM5 0h1v11h-1z" fill="currentColor"/></svg>
+        </button>
+        <button type="button" id="step" class="go" aria-label="Step forward" title="Step forward (→)">
+          <svg width="12" height="22" viewBox="0 0 6 11" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v11h-1zM1 1h1v9h-1zM2 2h1v7h-1zM3 3h1v5h-1zM4 4h1v3h-1zM5 5h1v1h-1z" fill="currentColor"/></svg>
+        </button>
+        <button type="button" id="last" aria-label="Run to end" title="Run to end (End)">
+          <svg width="18" height="22" viewBox="0 0 9 11" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v11h-1zM1 1h1v9h-1zM2 2h1v7h-1zM3 3h1v5h-1zM4 4h1v3h-1zM5 5h1v1h-1zM7 0h2v11h-2z" fill="currentColor"/></svg>
+        </button>
+      </div>
+      <div id="counter" class="counter" role="img"><span id="count-now">00</span><span id="count-all"> / 00</span></div>
+      <div class="status" role="status">
+        <div id="verdict" class="verdict"></div>
+        <div id="sub" class="sub"></div>
+      </div>
+    </div>
+
+    <div id="source-panel" class="src" hidden>
+      <div class="src-head"><h2 id="source-title"></h2><span id="source-line"></span></div>
+      <pre id="source" tabindex="0" aria-label="Contract source"></pre>
     </div>
   </section>
 
-  <section id="right">
-    <div class="panel">
-      <h2>Stack <span id="stack-depth" class="muted"></span></h2>
-      <ol id="stack" class="stack"></ol>
+  <section class="right" aria-label="Machine state">
+    <div>
+      <div class="state-head"><h2>Stack</h2><span id="stack-count"></span></div>
+      <ol id="stack" class="tower"></ol>
+      <div class="plate" aria-hidden="true"></div>
     </div>
-    <div class="panel">
-      <h2>Alt stack <span id="alt-depth" class="muted"></span></h2>
-      <ol id="alt" class="stack"></ol>
+    <div>
+      <div class="state-head"><h2>Alt stack</h2><span id="alt-count"></span></div>
+      <ol id="alt" class="tower"></ol>
+      <div class="plate" aria-hidden="true"></div>
     </div>
-    <div class="panel">
-      <h2>Script</h2>
+    <section id="facts" aria-label="Script facts" hidden>
+      <h3>Script facts</h3>
       <dl id="meta"></dl>
-    </div>
+    </section>
   </section>
 </main>
-
-<script src="wasm_exec.js"></script>
+</div>
 <script src="app.js"></script>
 </body>
 </html>
