@@ -486,7 +486,7 @@ async function boot() {
     const source = fetch("frame-advance.wasm");
     const { instance } = await WebAssembly.instantiateStreaming(source, go.importObject);
     go.run(instance);
-    $("engine").textContent = "engine ready";
+    $("engine").textContent = "";
   } catch (e) {
     $("engine").textContent = "engine failed to load";
     return showError(`Could not load frame-advance.wasm: ${e.message}. Run \`make wasm\` and serve over HTTP.`);
