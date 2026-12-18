@@ -51,11 +51,11 @@ Pushing to `main` builds the WebAssembly binary and publishes `web/` to GitHub P
 
 ## Updating the engine
 
-The engine is the submodule `third_party/emulator`, pinned to a commit:
+The engine is the submodule `emulator`, pinned to a commit:
 
 ```bash
-git -C third_party/emulator fetch && git -C third_party/emulator checkout origin/master
-make test && git add third_party/emulator
+git -C emulator fetch && git -C emulator checkout origin/master
+make test && git add emulator
 ```
 
 The debugger needs unexported engine state, so `_hook/debug.go` is compiled into the engine's package through `overlay.json` (`go build -overlay`). The submodule stays untouched and the hook changes no rule. The Makefile sets the flag; when running `go` directly, pass `-overlay overlay.json`.
@@ -64,7 +64,7 @@ The debugger needs unexported engine state, so `_hook/debug.go` is compiled into
 
 | Path | Contents |
 |---|---|
-| `third_party/emulator/` | the engine, as a submodule |
+| `emulator/` | the engine, as a submodule |
 | `_hook/` | debug hook, overlaid into the engine's package |
 | `debugger/` | ASM assembler, artifact layout, trace runner |
 | `cmd/wasm/` | WebAssembly entry point |

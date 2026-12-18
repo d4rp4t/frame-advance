@@ -1,5 +1,5 @@
 {
   "Replace": {
-    "third_party/emulator/pkg/arkade/frameadvance_debug.go": "_hook/debug.go"
+    "emulator/pkg/arkade/frameadvance_debug.go": "_hook/debug.go"
   }
 }

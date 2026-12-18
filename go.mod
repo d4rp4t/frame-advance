@@ -33,4 +33,4 @@ require (
 	google.golang.org/grpc v1.83.2 // indirect
 )
 
-replace github.com/arkade-os/emulator/pkg/arkade => ./third_party/emulator/pkg/arkade
+replace github.com/arkade-os/emulator/pkg/arkade => ./emulator/pkg/arkade
