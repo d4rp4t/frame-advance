@@ -44,6 +44,10 @@ A JSON description of the spending transaction. Each input also describes the ou
 - `hex` at the top level supplies a raw transaction instead; `inputs` then only describe the prevouts.
 - With "Attach emulator packet" on, the script and witness are added to the transaction's extension output, as in a real Arkade transaction. It counts as an output.
 
+## Deploy
+
+Pushing to `main` builds the WebAssembly binary and publishes `web/` to GitHub Pages (`.github/workflows/pages.yml`). Enable it once under Settings → Pages → Source: GitHub Actions. Pull requests run the tests and the build (`.github/workflows/ci.yml`).
+
 ## Updating the engine
 
 ```bash
